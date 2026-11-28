@@ -21,6 +21,7 @@ app.use("/api/usuarios", require("./routes/usuarios"));
 app.use("/api/categorias", require("./routes/categorias"));
 app.use("/api/chamados", require("./routes/chamados"));
 app.use("/api/kb", require("./routes/kb"));
+app.use("/api/sla", require("./routes/sla"));
 app.use("/api/dashboard", require("./routes/dashboard"));
 
 app.use("/api", (req, res) => res.status(404).json({ erro: "Rota não encontrada." }));
