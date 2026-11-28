@@ -6,19 +6,25 @@ const { autenticar, ehStaff } = require("../mw/auth");
 const router = express.Router();
 router.use(autenticar);
 
-function escopo(req, params) {
-  if (ehStaff(req)) return "";
-  params.push(req.user.id);
-  return `WHERE solicitante_id = $${params.length}`;
+// Monta o filtro (escopo do solicitante + período da RF12). Retorna duas
+// versões do WHERE: `w` para a tabela chamados e `wc` para o JOIN (alias c).
+function filtro(req, params) {
+  const conds = [];
+  if (!ehStaff(req)) { params.push(req.user.id); conds.push(`solicitante_id = $${params.length}`); }
+  const dias = parseInt(req.query.dias, 10);
+  if (dias > 0) { params.push(dias); conds.push(`criado_em >= now() - ($${params.length} || ' days')::interval`); }
+  const w = conds.length ? "WHERE " + conds.join(" AND ") : "";
+  const wc = conds.length ? "WHERE " + conds.map((c) => "c." + c).join(" AND ") : "";
+  return { w, wc };
 }
 
 router.get("/stats", async (req, res) => {
-  const p = []; const w = escopo(req, p);
+  const p = []; const { w, wc } = filtro(req, p);
   const porStatus = (await db.query(`SELECT status, COUNT(*)::int total FROM chamados ${w} GROUP BY status`, p)).rows;
   const porPrioridade = (await db.query(`SELECT prioridade, COUNT(*)::int total FROM chamados ${w} GROUP BY prioridade`, p)).rows;
   const porCategoria = (await db.query(
     `SELECT cat.nome categoria, COUNT(*)::int total FROM chamados c JOIN categorias cat ON cat.id=c.categoria_id
-     ${w ? w.replace("solicitante_id", "c.solicitante_id") : ""} GROUP BY cat.nome ORDER BY total DESC`, p)).rows;
+     ${wc} GROUP BY cat.nome ORDER BY total DESC`, p)).rows;
   const totais = (await db.query(
     `SELECT COUNT(*)::int total,
        COUNT(*) FILTER (WHERE status IN ('Aberto','Em atendimento','Aguardando'))::int abertos,
