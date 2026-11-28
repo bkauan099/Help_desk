@@ -33,7 +33,18 @@ router.get("/stats", async (req, res) => {
      FROM chamados ${w}`, p)).rows[0];
   const satisfacao = (await db.query(
     `SELECT ROUND(AVG(nota)::numeric,1) media, COUNT(nota)::int total FROM chamados ${w}`, p)).rows[0];
-  res.json({ totais, porStatus, porPrioridade, porCategoria, satisfacao });
+  // RF12 — tempos médios (horas) de 1ª resposta e de resolução
+  const tempos = (await db.query(
+    `SELECT ROUND(AVG(EXTRACT(EPOCH FROM (primeira_resposta_em - criado_em))/3600) FILTER (WHERE primeira_resposta_em IS NOT NULL)::numeric,1) primeira_resposta,
+            ROUND(AVG(EXTRACT(EPOCH FROM (COALESCE(resolvido_em,fechado_em) - criado_em))/3600) FILTER (WHERE status IN ('Resolvido','Fechado'))::numeric,1) resolucao
+     FROM chamados ${w}`, p)).rows[0];
+  // RF12 — cumprimento de SLA no período
+  const sla = (await db.query(
+    `SELECT COUNT(*) FILTER (WHERE status IN ('Resolvido','Fechado'))::int encerrados,
+            COUNT(*) FILTER (WHERE status IN ('Resolvido','Fechado') AND COALESCE(resolvido_em,fechado_em) <= prazo_resolucao)::int no_prazo
+     FROM chamados ${w}`, p)).rows[0];
+  const cumprimento = sla.encerrados ? Math.round((sla.no_prazo / sla.encerrados) * 100) : null;
+  res.json({ totais, porStatus, porPrioridade, porCategoria, satisfacao, tempos, cumprimento });
 });
 
 router.get("/relatorio-sla", async (req, res) => {
