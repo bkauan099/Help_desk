@@ -168,17 +168,20 @@ router.patch("/:id/status", async (req, res) => {
   res.json(mapChamado(at));
 });
 
-// ---------------- RF09: avaliação (solicitante dono) ----------------
+// ---------------- RF09: avaliação (solicitante dono, uma única vez) ----------------
 router.post("/:id/avaliacao", async (req, res) => {
   const { nota, comentario } = req.body || {};
   const ch = await carregar(req.params.id);
   if (!ch) return res.status(404).json({ erro: "Chamado não encontrado." });
   if (ch.solicitante_id !== req.user.id) return res.status(403).json({ erro: "Somente o solicitante avalia." });
   if (!["Resolvido", "Fechado"].includes(ch.status)) return res.status(409).json({ erro: "Só avalia chamado resolvido/fechado." });
+  if (ch.nota != null) return res.status(409).json({ erro: "Este chamado já foi avaliado." }); // RF09 — uma única vez
   if (!(nota >= 1 && nota <= 5)) return res.status(400).json({ erro: "Nota deve ser de 1 a 5." });
   await db.query("UPDATE chamados SET nota=$2, comentario_aval=$3, avaliado_em=now() WHERE id=$1", [ch.id, nota, comentario || null]);
   await sys(ch.id, `Atendimento avaliado com ${nota} estrela(s)`);
-  res.status(201).json({ ok: true });
+  const at = await carregar(ch.id);
+  emit(req, { tipo: "chamado_atualizado", chamado: mapChamado(at) }, { solicitanteId: ch.solicitante_id, atendenteId: ch.atendente_id, staffIds: await staffIds() });
+  res.status(201).json({ ...mapChamado(at), interacoes: await interacoesDe(at.id), anexos: await anexosDe(at.id) });
 });
 
 module.exports = router;
