@@ -184,4 +184,19 @@ router.post("/:id/avaliacao", async (req, res) => {
   res.status(201).json({ ...mapChamado(at), interacoes: await interacoesDe(at.id), anexos: await anexosDe(at.id) });
 });
 
+// ---------------- RF14: reabrir chamado "Resolvido" em até 48 h (solicitante dono) ----------------
+router.post("/:id/reabrir", async (req, res) => {
+  const ch = await carregar(req.params.id);
+  if (!ch) return res.status(404).json({ erro: "Chamado não encontrado." });
+  if (ch.solicitante_id !== req.user.id) return res.status(403).json({ erro: "Somente o solicitante reabre o chamado." });
+  if (ch.status !== "Resolvido") return res.status(409).json({ erro: "Só é possível reabrir um chamado Resolvido." });
+  const horas = ch.resolvido_em ? (Date.now() - new Date(ch.resolvido_em)) / 3600000 : Infinity;
+  if (horas > 48) return res.status(409).json({ erro: "O prazo de 48 h para reabertura já passou." });
+  await db.query("UPDATE chamados SET status='Em atendimento', resolvido_em=NULL, atualizado_em=now() WHERE id=$1", [ch.id]);
+  await sys(ch.id, "Chamado reaberto pelo solicitante");
+  const at = await carregar(ch.id);
+  emit(req, { tipo: "chamado_atualizado", chamado: mapChamado(at) }, { solicitanteId: ch.solicitante_id, atendenteId: ch.atendente_id, staffIds: await staffIds() });
+  res.json({ ...mapChamado(at), interacoes: await interacoesDe(at.id), anexos: await anexosDe(at.id) });
+});
+
 module.exports = router;
