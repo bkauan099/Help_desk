@@ -1,5 +1,5 @@
 :root{
-  --teal:#1498b4; --teal-d:#107b93; --orange:#e8622a; --navy:#163a52;
+  --teal:#107b93; --teal-d:#107b93; --orange:#CB4C15; --navy:#163a52;
   --bg:#eef1f5; --card:#ffffff; --line:#dde3ea; --txt:#1f2d3a; --muted:#64748b;
   --ok:#1f9d57; --alerta:#d98a04; --ruim:#d4391f; --radius:10px;
 }
@@ -69,8 +69,8 @@ tbody tr:hover{background:#f6fafb}
 .prio-crit{background:#fde7e3;color:#b4301a}.prio-alta{background:#fdecd6;color:#9a5a00}
 .prio-media{background:#e3f1f5;color:#0f6b80}.prio-baixa{background:#eef2f6;color:#5b6b7b}
 .st-aberto{background:#e7effa;color:#2563a8}.st-andamento{background:#e3f4ee;color:#1c7a4e}
-.st-aguardando{background:#fdf3da;color:#8a6400}.st-resolvido{background:#e4f6e9;color:#1f9d57}
-.st-fechado{background:#eceff2;color:#64748b}
+.st-aguardando{background:#fdf3da;color:#8a6400}.st-resolvido{background:#e4f6e9;color:#0f7a40}
+.st-fechado{background:#eceff2;color:#505a66}
 .avatar{border-radius:50%;color:#fff;display:inline-grid;place-items:center;font-weight:700;flex:none}
 .row-usr{display:flex;align-items:center;gap:8px}
 
@@ -134,7 +134,26 @@ tbody tr:hover{background:#f6fafb}
 
 @media(max-width:860px){
   .tiles{grid-template-columns:1fr 1fr}.detail{grid-template-columns:1fr}
-  .grid2,.cat-grid{grid-template-columns:1fr}.nav{display:none}
+  .grid2,.cat-grid{grid-template-columns:1fr}
+  /* a navegação não some no celular: a barra quebra e o menu rola na horizontal */
+  .top{flex-wrap:wrap;height:auto;padding:8px 14px;gap:8px 12px}
+  .nav{order:3;flex-basis:100%;margin:0;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .nav button{white-space:nowrap;flex:none}
+  .me{margin-left:auto}
+  .wrap{padding:18px 16px 50px}
+}
+
+/* ===== Acessibilidade 7.1 — foco visível, tabelas roláveis, movimento reduzido ===== */
+.tablewrap{width:100%;overflow-x:auto}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+[tabindex]:focus-visible,[role="button"]:focus-visible{
+  outline:2px solid var(--teal);outline-offset:2px;border-radius:6px
+}
+.top button:focus-visible,.top a:focus-visible,.top [tabindex]:focus-visible{outline-color:#fff}
+tbody tr[role="button"]:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
 
 /* ===== RF08 — Notificações (sino + painel) ===== */
@@ -150,7 +169,7 @@ tbody tr:hover{background:#f6fafb}
 .linkish{background:transparent;border:none;color:var(--teal);font-size:12px;font-weight:600;cursor:pointer}
 .linkish:hover{text-decoration:underline}
 .notif-list{max-height:380px;overflow:auto}
-.notif-empty{padding:22px 14px;text-align:center;color:#94a3b8;font-size:13px}
+.notif-empty{padding:22px 14px;text-align:center;color:#6b7280;font-size:13px}
 .notif-item{width:100%;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:none;
   border-top:1px solid #eef2f6;background:transparent;cursor:pointer;text-align:left}
 .notif-item:first-child{border-top:none}
@@ -160,7 +179,7 @@ tbody tr:hover{background:#f6fafb}
 .notif-body{display:flex;flex-direction:column;flex:1;min-width:0}
 .notif-tit{font-size:13px;font-weight:700;color:var(--navy)}
 .notif-txt{font-size:12.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.notif-time{font-size:11px;color:#94a3b8;margin-top:2px}
+.notif-time{font-size:11px;color:#6b7280;margin-top:2px}
 .notif-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0;margin-top:4px}
 
 /* ===== RF11 — Sugestões de artigos na abertura do chamado ===== */

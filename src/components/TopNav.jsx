@@ -31,7 +31,7 @@ export default function TopNav({ user, view, go, sair, notifs, onAbrirNotif, onL
           <small>{PERFIL_ROT[user.perfil] || user.perfil}</small>
         </div>
         <Avatar u={user} size={34} />
-        <button className="icon-btn" title="Sair" onClick={sair}><Icon name="logout" size={18} /></button>
+        <button className="icon-btn" title="Sair" aria-label="Sair" onClick={sair}><Icon name="logout" size={18} /></button>
       </div>
     </header>
   );
