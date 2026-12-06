@@ -8,11 +8,18 @@ export function setToken(t) {
   try { t ? localStorage.setItem("mpdesk_token", t) : localStorage.removeItem("mpdesk_token"); } catch (e) {}
 }
 
-async function req(path, { method = "GET", body, form } = {}) {
+async function req(path, { method = "GET", body, form, signal } = {}) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers["Content-Type"] = "application/json";
-  const res = await fetch(BASE + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) });
+  const res = await fetch(BASE + path, { method, headers, signal, body: form || (body ? JSON.stringify(body) : undefined) });
+  // Sessão expirada em requisição autenticada: limpa o token e volta ao login.
+  // (No login ainda não há token, então credenciais inválidas seguem o fluxo normal de erro.)
+  if (res.status === 401 && token) {
+    setToken(null);
+    if (typeof location !== "undefined") location.reload();
+    throw new Error("Sessão expirada. Entre novamente.");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.erro || `Erro ${res.status}`);
   return data;
@@ -24,7 +31,7 @@ export const api = {
   me: () => req("/auth/me"),
   categorias: () => req("/categorias"),
   usuarios: () => req("/usuarios"),
-  kb: (q) => req("/kb" + (q ? `?q=${encodeURIComponent(q)}` : "")),
+  kb: (q, signal) => req("/kb" + (q ? `?q=${encodeURIComponent(q)}` : ""), { signal }),
   criarUsuario: (d) => req("/usuarios", { method: "POST", body: d }),
   editarUsuario: (id, d) => req(`/usuarios/${id}`, { method: "PATCH", body: d }),
   ativarUsuario: (id, ativo) => req(`/usuarios/${id}/ativo`, { method: "PATCH", body: { ativo } }),

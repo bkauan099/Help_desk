@@ -26,6 +26,7 @@ export default function App() {
   const [pronto, setPronto] = useState(false);
   const [bootando, setBootando] = useState(true);
   const [notifs, setNotifs] = useState([]); // RF08
+  const [bootErro, setBootErro] = useState(""); // falha ao carregar os dados iniciais
 
   const go = (v, id = null) => { setSel(id); setView(v); };
 
@@ -49,8 +50,13 @@ export default function App() {
   const lerTodas = () => setNotifs((ns) => ns.map((x) => ({ ...x, lida: true })));
 
   const carregarCatalogos = useCallback(async () => {
-    const [cats, uss, chs] = await Promise.all([api.categorias(), api.usuarios(), api.listarChamados()]);
-    setCats(cats); setUsers(uss); setTk(chs); setPronto(true);
+    setBootErro("");
+    try {
+      const [cats, uss, chs] = await Promise.all([api.categorias(), api.usuarios(), api.listarChamados()]);
+      setCats(cats); setUsers(uss); setTk(chs); setPronto(true);
+    } catch {
+      setBootErro("Não foi possível carregar os dados. Verifique sua conexão e tente de novo.");
+    }
   }, []);
 
   // sessão salva
@@ -141,7 +147,12 @@ export default function App() {
       <TopNav user={user} view={view} go={go} sair={sair}
         notifs={notifs} onAbrirNotif={abrirNotif} onLerTodas={lerTodas} />
       <main className="wrap">
-        {!pronto ? <div className="loading">Carregando dados…</div> : (
+        {!pronto ? (
+          bootErro
+            ? <div className="empty" style={{ padding: 40 }}>{bootErro}
+                <div><button className="btn" style={{ marginTop: 12 }} onClick={carregarCatalogos}>Tentar de novo</button></div></div>
+            : <div className="loading">Carregando dados…</div>
+        ) : (
           <>
             {view === "painel" && <Painel user={user} tickets={tickets} go={go} ehStaff={ehStaff} />}
             {view === "chamados" && <Chamados tickets={tickets} go={go} />}
