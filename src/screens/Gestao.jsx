@@ -16,6 +16,7 @@ export default function Gestao() {
   const [cat, setCat] = useState({ nome: "", critico: false, especialidade: "", icon: "tag" });
   const [regras, setRegras] = useState([]);            // RF13
   const [okMsg, setOkMsg] = useState("");
+  const [salvando, setSalvando] = useState(false);     // trava botões durante o envio
 
   const carregar = () => {
     api.usuarios().then(setLista).catch(() => {});
@@ -26,32 +27,41 @@ export default function Gestao() {
 
   const editarRegra = (prio, campo, valor) => setRegras((rs) => rs.map((r) => r.prioridade === prio ? { ...r, [campo]: valor } : r));
   async function salvarRegra(r) {
-    setErro(""); setOkMsg("");
+    setErro(""); setOkMsg(""); setSalvando(true);
     try {
       await api.salvarRegraSla(r.prioridade, { primeiraRespostaMin: Number(r.primeiraRespostaMin), resolucaoHoras: Number(r.resolucaoHoras) });
       setOkMsg(`Prazo de SLA da prioridade ${r.prioridade} atualizado.`);
     } catch (e) { setErro(e.message); }
+    finally { setSalvando(false); }
   }
 
   function editar(u) { setEditId(u.id); setForm({ ...vazio, ...u, senha: "" }); setErro(""); window.scrollTo(0, 0); }
   function limpar() { setEditId(null); setForm(vazio); setErro(""); }
 
   async function salvar() {
-    setErro("");
+    setErro(""); setOkMsg("");
+    if (!editId && !form.senha) { setErro("Defina uma senha para o novo usuário."); return; }
+    setSalvando(true);
     try {
       const d = { nome: form.nome.trim(), email: form.email.trim(), perfil: form.perfil, cargo: form.cargo, especialidade: form.especialidade || null };
       if (form.senha) d.senha = form.senha;
-      if (editId) await api.editarUsuario(editId, d);
-      else { if (!form.senha) { setErro("Defina uma senha para o novo usuário."); return; } await api.criarUsuario(d); }
+      const edit = !!editId;
+      if (edit) await api.editarUsuario(editId, d);
+      else await api.criarUsuario(d);
+      setOkMsg(edit ? "Usuário atualizado." : "Usuário criado.");
       limpar(); carregar();
     } catch (e) { setErro(e.message); } // e-mail duplicado → 409
+    finally { setSalvando(false); }
   }
-  const alternar = async (u) => { try { await api.ativarUsuario(u.id, !u.ativo); carregar(); } catch (e) { setErro(e.message); } };
+  const alternar = async (u) => { setErro(""); setOkMsg(""); try { await api.ativarUsuario(u.id, !u.ativo); setOkMsg(u.ativo === false ? "Usuário reativado." : "Usuário desativado."); carregar(); } catch (e) { setErro(e.message); } };
 
   async function salvarCat() {
-    setErro("");
-    try { await api.criarCategoria({ ...cat, nome: cat.nome.trim() }); setCat({ nome: "", critico: false, especialidade: "", icon: "tag" }); carregar(); }
+    setErro(""); setOkMsg("");
+    if (cat.nome.trim().length < 2) { setErro("Informe o nome da categoria."); return; }
+    setSalvando(true);
+    try { await api.criarCategoria({ ...cat, nome: cat.nome.trim() }); setCat({ nome: "", critico: false, especialidade: "", icon: "tag" }); setOkMsg("Categoria adicionada."); carregar(); }
     catch (e) { setErro(e.message); }
+    finally { setSalvando(false); }
   }
 
   return (
@@ -68,28 +78,29 @@ export default function Gestao() {
       {okMsg && <p style={{ background: "#e4f6e9", color: "#1f7a46", padding: "8px 11px", borderRadius: 8, fontWeight: 600, fontSize: 12.5 }}>{okMsg}</p>}
 
       {aba === "usuarios" && (
-        <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 14 }}>
+        <div className="gestao-grid">
           <div className="card pad" style={{ display: "grid", gap: 11, alignContent: "start" }}>
             <strong style={{ color: "#163a52" }}>{editId ? "Editar usuário" : "Novo usuário"}</strong>
-            <div><label>Nome</label><input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
-            <div><label>E-mail</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div><label>Senha {editId && <span style={{ color: "#94a3b8", fontWeight: 400 }}>(deixe em branco p/ manter)</span>}</label>
-              <input type="password" value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} /></div>
-            <div><label>Perfil</label>
-              <select value={form.perfil} onChange={(e) => setForm({ ...form, perfil: e.target.value })}>
+            <div><label htmlFor="u-nome">Nome</label><input id="u-nome" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
+            <div><label htmlFor="u-email">E-mail</label><input id="u-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
+            <div><label htmlFor="u-senha">Senha {editId && <span style={{ color: "#6b7280", fontWeight: 400 }}>(deixe em branco p/ manter)</span>}</label>
+              <input id="u-senha" type="password" value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} /></div>
+            <div><label htmlFor="u-perfil">Perfil</label>
+              <select id="u-perfil" value={form.perfil} onChange={(e) => setForm({ ...form, perfil: e.target.value })}>
                 {PERFIS.map((p) => <option key={p} value={p}>{p}</option>)}
               </select></div>
-            <div><label>Cargo</label><input value={form.cargo} onChange={(e) => setForm({ ...form, cargo: e.target.value })} placeholder="ex.: Suporte N2" /></div>
+            <div><label htmlFor="u-cargo">Cargo</label><input id="u-cargo" value={form.cargo} onChange={(e) => setForm({ ...form, cargo: e.target.value })} placeholder="ex.: Suporte N2" /></div>
             {form.perfil === "atendente" && (
-              <div><label>Especialidade</label><input value={form.especialidade || ""} onChange={(e) => setForm({ ...form, especialidade: e.target.value })} placeholder="ex.: Infraestrutura" /></div>
+              <div><label htmlFor="u-esp">Especialidade</label><input id="u-esp" value={form.especialidade || ""} onChange={(e) => setForm({ ...form, especialidade: e.target.value })} placeholder="ex.: Infraestrutura" /></div>
             )}
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn" onClick={salvar}>{editId ? "Salvar" : "Criar"}</button>
+              <button className="btn" onClick={salvar} disabled={salvando}>{salvando ? "Salvando…" : editId ? "Salvar" : "Criar"}</button>
               {editId && <button className="btn sec" onClick={limpar}>Cancelar</button>}
             </div>
           </div>
 
           <div className="card">
+            <div className="tablewrap">
             <table>
               <thead><tr><th>Nome</th><th>Perfil</th><th>Cargo</th><th>Situação</th><th></th></tr></thead>
               <tbody>
@@ -107,23 +118,25 @@ export default function Gestao() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
 
       {aba === "categorias" && (
-        <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 14 }}>
+        <div className="gestao-grid">
           <div className="card pad" style={{ display: "grid", gap: 11, alignContent: "start" }}>
             <strong style={{ color: "#163a52" }}>Nova categoria</strong>
-            <div><label>Nome</label><input value={cat.nome} onChange={(e) => setCat({ ...cat, nome: e.target.value })} /></div>
-            <div><label>Especialidade do atendimento</label><input value={cat.especialidade} onChange={(e) => setCat({ ...cat, especialidade: e.target.value })} placeholder="ex.: Aplicações" /></div>
+            <div><label htmlFor="c-nome">Nome</label><input id="c-nome" value={cat.nome} onChange={(e) => setCat({ ...cat, nome: e.target.value })} /></div>
+            <div><label htmlFor="c-esp">Especialidade do atendimento</label><input id="c-esp" value={cat.especialidade} onChange={(e) => setCat({ ...cat, especialidade: e.target.value })} placeholder="ex.: Aplicações" /></div>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
               <input type="checkbox" style={{ width: 16, height: 16 }} checked={cat.critico} onChange={(e) => setCat({ ...cat, critico: e.target.checked })} />
               Pode gerar prioridade crítica
             </label>
-            <button className="btn" onClick={salvarCat}><Icon name="plus" size={15} /> Adicionar</button>
+            <button className="btn" onClick={salvarCat} disabled={salvando}><Icon name="plus" size={15} /> {salvando ? "Adicionando…" : "Adicionar"}</button>
           </div>
           <div className="card">
+            <div className="tablewrap">
             <table>
               <thead><tr><th>Categoria</th><th>Especialidade</th><th>Crítica</th></tr></thead>
               <tbody>
@@ -136,6 +149,7 @@ export default function Gestao() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}
@@ -146,21 +160,23 @@ export default function Gestao() {
             <strong style={{ color: "#163a52" }}>Prazos de SLA por prioridade</strong>
             <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 2 }}>O novo prazo vale para os chamados abertos depois da alteração.</div>
           </div>
+          <div className="tablewrap">
           <table>
             <thead><tr><th>Prioridade</th><th>1ª resposta (min)</th><th>Resolução (horas)</th><th></th></tr></thead>
             <tbody>
               {regras.map((r) => (
                 <tr key={r.prioridade} style={{ cursor: "default" }}>
                   <td><span className={`badge prio-${{ "Crítica": "crit", "Alta": "alta", "Média": "media", "Baixa": "baixa" }[r.prioridade]}`}>{r.prioridade}</span></td>
-                  <td><input type="number" min="1" style={{ width: 90 }} value={r.primeiraRespostaMin}
+                  <td><input type="number" min="1" style={{ width: 90 }} value={r.primeiraRespostaMin} aria-label={`1ª resposta em minutos — prioridade ${r.prioridade}`}
                     onChange={(e) => editarRegra(r.prioridade, "primeiraRespostaMin", e.target.value)} /></td>
-                  <td><input type="number" min="1" style={{ width: 90 }} value={r.resolucaoHoras}
+                  <td><input type="number" min="1" style={{ width: 90 }} value={r.resolucaoHoras} aria-label={`Resolução em horas — prioridade ${r.prioridade}`}
                     onChange={(e) => editarRegra(r.prioridade, "resolucaoHoras", e.target.value)} /></td>
-                  <td><button className="btn sm" onClick={() => salvarRegra(r)}>Salvar</button></td>
+                  <td><button className="btn sm" onClick={() => salvarRegra(r)} disabled={salvando}>Salvar</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 
