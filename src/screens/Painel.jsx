@@ -40,6 +40,7 @@ export default function Painel({ user, tickets, go, ehStaff }) {
       </div>
 
       <div className="card">
+        <div className="tablewrap">
         <table>
           <thead><tr>
             <th>Protocolo</th><th>Assunto</th><th>Prioridade</th><th>Status</th>
@@ -49,12 +50,14 @@ export default function Painel({ user, tickets, go, ehStaff }) {
             {recentes.map((t) => {
               const resp = t.atendenteId ? userById(t.atendenteId) : null;
               return (
-                <tr key={t.id} onClick={() => go("detalhe", t.id)}>
+                <tr key={t.id} role="button" tabIndex={0} aria-label={`Abrir chamado ${t.protocolo}`}
+                  onClick={() => go("detalhe", t.id)}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("detalhe", t.id); } }}>
                   <td className="proto">{t.protocolo}</td>
                   <td><strong>{t.titulo}</strong><br /><span style={{ color: "#64748b", fontSize: 12 }}>{catById(t.catId).nome}</span></td>
                   <td><PrioBadge p={t.prioridade} /></td>
                   <td><StatusBadge s={t.status} /></td>
-                  <td>{resp ? <span className="row-usr"><Avatar u={resp} size={26} /> {resp.nome.split(" ")[0]}</span> : <span style={{ color: "#94a3b8" }}>—</span>}</td>
+                  <td>{resp ? <span className="row-usr"><Avatar u={resp} size={26} /> {resp.nome.split(" ")[0]}</span> : <span style={{ color: "#6b7280" }}>—</span>}</td>
                   <td style={{ color: "#64748b" }}>{tempoRelativo(t.criadoEm)}</td>
                 </tr>
               );
@@ -62,6 +65,7 @@ export default function Painel({ user, tickets, go, ehStaff }) {
             {recentes.length === 0 && <tr><td colSpan={6} className="empty">Nenhum chamado ainda.</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="selo">{selo("painel").map((s) => <span key={s}>{s}</span>)}</div>

@@ -12,7 +12,7 @@ function Barras({ titulo, dados, cores }) {
     <div className="card pad">
       <strong style={{ color: "#163a52" }}>{titulo}</strong>
       <div style={{ display: "grid", gap: 11, marginTop: 14 }}>
-        {dados.length === 0 && <span style={{ color: "#94a3b8", fontSize: 13 }}>Sem dados no período.</span>}
+        {dados.length === 0 && <span style={{ color: "#6b7280", fontSize: 13 }}>Sem dados no período.</span>}
         {dados.map((d) => (
           <div key={d.k}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 4 }}>

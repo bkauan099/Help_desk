@@ -30,6 +30,7 @@ export default function Chamados({ tickets, go }) {
       </div>
 
       <div className="card">
+        <div className="tablewrap">
         <table>
           <thead><tr>
             <th>Protocolo</th><th>Assunto</th><th>Prioridade</th><th>Status</th>
@@ -40,13 +41,15 @@ export default function Chamados({ tickets, go }) {
               const resp = t.atendenteId ? userById(t.atendenteId) : null;
               const sla = slaInfo(t);
               return (
-                <tr key={t.id} onClick={() => go("detalhe", t.id)}>
+                <tr key={t.id} role="button" tabIndex={0} aria-label={`Abrir chamado ${t.protocolo}`}
+                onClick={() => go("detalhe", t.id)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("detalhe", t.id); } }}>
                   <td className="proto">{t.protocolo}</td>
                   <td><strong>{t.titulo}</strong><br /><span style={{ color: "#64748b", fontSize: 12 }}>{catById(t.catId).nome}</span></td>
                   <td><PrioBadge p={t.prioridade} /></td>
                   <td><StatusBadge s={t.status} /></td>
-                  <td>{resp ? <span className="row-usr"><Avatar u={resp} size={26} /> {resp.nome.split(" ")[0]}</span> : <span style={{ color: "#94a3b8" }}>não atribuído</span>}</td>
-                  <td style={{ color: sla.estado === "ruim" ? "#d4391f" : sla.estado === "alerta" ? "#d98a04" : "#1f9d57", fontWeight: 600, fontSize: 12.5 }}>{sla.txt}</td>
+                  <td>{resp ? <span className="row-usr"><Avatar u={resp} size={26} /> {resp.nome.split(" ")[0]}</span> : <span style={{ color: "#6b7280" }}>não atribuído</span>}</td>
+                  <td style={{ color: sla.estado === "ruim" ? "#d4391f" : sla.estado === "alerta" ? "#8a6400" : "#0f7a40", fontWeight: 600, fontSize: 12.5 }}>{sla.txt}</td>
                   <td style={{ color: "#64748b" }}>{tempoRelativo(t.criadoEm)}</td>
                 </tr>
               );
@@ -54,6 +57,7 @@ export default function Chamados({ tickets, go }) {
             {lista.length === 0 && <tr><td colSpan={7} className="empty">Nenhum chamado neste filtro.</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="selo">{selo("chamados").map((s) => <span key={s}>{s}</span>)}</div>
