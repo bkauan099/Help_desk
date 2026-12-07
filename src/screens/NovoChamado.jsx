@@ -23,8 +23,11 @@ export default function NovoChamado({ onCreate, voltar }) {
   useEffect(() => {
     const termo = titulo.trim();
     if (termo.length < 3) { setSugestoes([]); return; }
-    const id = setTimeout(() => { api.kb(termo).then((a) => setSugestoes(a.slice(0, 3))).catch(() => setSugestoes([])); }, 300);
-    return () => clearTimeout(id);
+    const ac = new AbortController();
+    const id = setTimeout(() => {
+      api.kb(termo, ac.signal).then((a) => setSugestoes(a.slice(0, 3))).catch((e) => { if (e.name !== "AbortError") setSugestoes([]); });
+    }, 300);
+    return () => { clearTimeout(id); ac.abort(); };
   }, [titulo]);
 
   const cat = CATS.find((c) => c.id === catId);
@@ -57,10 +60,12 @@ export default function NovoChamado({ onCreate, voltar }) {
 
       <div className="card pad" style={{ display: "grid", gap: 16 }}>
         <div>
-          <label>Categoria</label>
-          <div className="cat-grid">
+          <label id="cat-label">Categoria</label>
+          <div className="cat-grid" role="group" aria-labelledby="cat-label">
             {CATS.map((c) => (
-              <div key={c.id} className={`cat-op ${catId === c.id ? "on" : ""}`} onClick={() => setCatId(c.id)}>
+              <div key={c.id} role="button" tabIndex={0} aria-pressed={catId === c.id} aria-label={c.nome}
+                className={`cat-op ${catId === c.id ? "on" : ""}`} onClick={() => setCatId(c.id)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setCatId(c.id); } }}>
                 <span className="ic"><Icon name={c.icon} size={18} /></span>
                 <div>
                   <strong style={{ fontSize: 13.5 }}>{c.nome}</strong>
@@ -82,7 +87,7 @@ export default function NovoChamado({ onCreate, voltar }) {
                 return (
                   <div key={a.id} className="sugitem">
                     <button type="button" className="sughead" aria-expanded={on} onClick={() => setSugAberta(on ? null : a.id)}>
-                      <span style={{ flex: 1, textAlign: "left" }}><strong style={{ fontSize: 13 }}>{a.titulo}</strong> <span style={{ color: "#94a3b8", fontSize: 12 }}>· {a.cat}</span></span>
+                      <span style={{ flex: 1, textAlign: "left" }}><strong style={{ fontSize: 13 }}>{a.titulo}</strong> <span style={{ color: "#6b7280", fontSize: 12 }}>· {a.cat}</span></span>
                       <Icon name="plus" size={14} />
                     </button>
                     {on && <div className="sugbody">{a.conteudo}</div>}
@@ -104,7 +109,7 @@ export default function NovoChamado({ onCreate, voltar }) {
         </label>
 
         <div>
-          <label>Anexos <span style={{ color: "#94a3b8", fontWeight: 400 }}>(até {MAX} — imagem ou PDF, máx. {MAX_MB} MB)</span></label>
+          <label>Anexos <span style={{ color: "#6b7280", fontWeight: 400 }}>(até {MAX} — imagem ou PDF, máx. {MAX_MB} MB)</span></label>
           <label className="btn sec sm" style={{ display: "inline-flex" }}>
             <Icon name="clip" size={15} /> Adicionar arquivo
             <input type="file" multiple accept="image/*,application/pdf" style={{ display: "none" }} onChange={escolher} disabled={anexos.length >= MAX} />
